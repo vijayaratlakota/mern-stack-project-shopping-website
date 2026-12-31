@@ -2,9 +2,15 @@ const { z } = require("zod");
 
 // the rules a signup body must follow
 const signupSchema = z.object({
-  name: z.string().min(2), // text, at least 2 characters
-  email: z.string().email(), // text, must look like an email
-  password: z.string().min(6), // text, at least 6 characters
+  name: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(6),
 });
 
-module.exports = { signupSchema };
+// the rules a login body must follow
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+module.exports = { signupSchema, loginSchema };

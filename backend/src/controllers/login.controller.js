@@ -7,7 +7,7 @@ const { loginSchema } = require("../validators/auth.validator");
 async function login(req, res) {
   try {
     // 1. check the data
-    const result = loginSchema.safeParse(req.body); //If that is from the Zod, it is not good. We will reject this.
+    const result = loginSchema.safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ message: "Invalid data" });
     }
@@ -22,7 +22,7 @@ async function login(req, res) {
     }
 
     // 3. check the password against the stored hash
-    const passwordOk = await bcrypt.compare(password, user.password); //User password is the password we are getting from the body, which the user enters.
+    const passwordOk = await bcrypt.compare(password, user.password);
     if (!passwordOk) {
       return res.status(401).json({ message: "Wrong email or password" });
     }
@@ -34,17 +34,36 @@ async function login(req, res) {
         .json({ message: "Your account is waiting for admin approval" });
     }
 
-    // 5. make the token
-    const token = jwt.sign(
-      { id: user._id, role: user.role }, // what goes inside the token
-      process.env.JWT_ACCESS_SECRET, // the secret that signs it
-      { expiresIn: "15m" }, // it stops working after 15 minutes
+    // 5. the short token — sent in the response, used on every request
+    const accessToken = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_ACCESS_SECRET,
+      { expiresIn: "15m" },
     );
 
-    // 6. answer
+    // 6. the long token — only ever used to get a new access token
+    const refreshToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_REFRESH_SECRET,
+      { expiresIn: "7d" },
+    );
+
+    // 7. remember it in the database, so logout can forget it later
+    user.refreshToken = refreshToken;
+    await user.save();
+
+    // 8. put the long token in a cookie the browser handles by itself
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    // 9. answer with the short token
     res.status(200).json({
       message: "Logged in",
-      token: token,
+      token: accessToken,
       user: {
         id: user._id,
         name: user.name,

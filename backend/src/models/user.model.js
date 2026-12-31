@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     role: { type: String, default: "customer" },
     status: { type: String, default: "active" },
+    refreshToken: { type: String, default: "" },
   },
   { timestamps: true },
 );
